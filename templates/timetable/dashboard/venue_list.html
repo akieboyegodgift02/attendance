@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+
+{% block title %}Venues{% endblock %}
+
+{% block content %}
+<div class="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-10 lg:px-8 space-y-6 sm:space-y-8">
+    {% include "timetable/dashboard/_nav.html" %}
+
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+            <p class="text-xs font-medium uppercase tracking-widest text-[#5F6368]">Facility Registry</p>
+            <p class="mt-1 text-sm text-[#444746]">
+                <span class="font-mono font-semibold text-[#1F1F1F] tabular-nums">{{ venues|length }}</span> lecture venues
+            </p>
+        </div>
+        <a href="{% url 'timetable:venue_create' %}"
+           class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-full bg-[#1F1F1F] px-5 py-2.5 text-sm font-medium text-white shadow-sm transition-colors hover:bg-zinc-800">
+            {% include "timetable/partials/_icon.html" with name="add" class="w-4 h-4" %}
+            <span>Add Venue</span>
+        </a>
+    </div>
+
+    <!-- Mobile Card View (< md) -->
+    <div class="space-y-3 md:hidden">
+        {% for venue in venues %}
+            <article class="rounded-2xl border border-zinc-200 bg-white p-5">
+                <div class="flex items-center justify-between gap-2">
+                    <h3 class="text-base font-semibold text-[#1F1F1F]">{{ venue.name }}</h3>
+                    {% if venue.entry_count > 0 %}
+                        <span class="rounded-full bg-[#E6F4EA] px-2.5 py-0.5 font-mono text-[11px] font-medium text-[#137333] tabular-nums">
+                            {{ venue.entry_count }} active
+                        </span>
+                    {% else %}
+                        <span class="rounded-full bg-[#F1F3F4] px-2.5 py-0.5 font-mono text-[11px] font-medium text-[#5F6368]">
+                            Idle
+                        </span>
+                    {% endif %}
+                </div>
+                <p class="mt-2 font-mono text-xs text-[#5F6368] tabular-nums">{{ venue.capacity }} seats capacity</p>
+                <div class="mt-4 flex items-center gap-2 border-t border-zinc-100 pt-3">
+                    <a href="{% url 'timetable:venue_edit' venue.pk %}"
+                       class="flex-1 inline-flex items-center justify-center gap-1.5 rounded-full border border-zinc-200 bg-white px-3 py-2 text-xs font-medium text-[#1F1F1F] hover:bg-[#F1F3F4]">
+                        {% include "timetable/partials/_icon.html" with name="edit" class="w-3.5 h-3.5" %}
+                        <span>Edit</span>
+                    </a>
+                    <a href="{% url 'timetable:venue_delete' venue.pk %}"
+                       class="flex-1 inline-flex items-center justify-center gap-1.5 rounded-full bg-[#FCE8E6] px-3 py-2 text-xs font-medium text-[#C5221F]">
+                        {% include "timetable/partials/_icon.html" with name="delete" class="w-3.5 h-3.5" %}
+                        <span>Delete</span>
+                    </a>
+                </div>
+            </article>
+        {% empty %}
+            <div class="rounded-2xl border border-zinc-200 bg-white p-8 text-center text-sm text-[#5F6368]">
+                No venues registered yet.
+            </div>
+        {% endfor %}
+    </div>
+
+    <!-- Tablet & Desktop Clean Data Table (md+) -->
+    <div class="hidden md:block overflow-x-auto rounded-2xl border border-zinc-200 bg-white">
+        <table class="w-full border-collapse text-left text-sm">
+            <thead>
+                <tr class="border-b border-zinc-200 bg-[#F8F9FA]">
+                    <th class="px-5 py-3.5 text-[11px] font-medium uppercase tracking-wider text-[#5F6368]">Venue Name</th>
+                    <th class="px-5 py-3.5 text-[11px] font-medium uppercase tracking-wider text-[#5F6368]">Seating Capacity</th>
+                    <th class="px-5 py-3.5 text-[11px] font-medium uppercase tracking-wider text-[#5F6368]">Weekly Sessions</th>
+                    <th class="px-5 py-3.5 text-right text-[11px] font-medium uppercase tracking-wider text-[#5F6368]">Actions</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-zinc-100">
+                {% for venue in venues %}
+                    <tr class="transition-colors hover:bg-[#F8F9FA]">
+                        <td class="whitespace-nowrap px-5 py-4 font-semibold text-[#1F1F1F]">{{ venue.name }}</td>
+                        <td class="whitespace-nowrap px-5 py-4 font-mono text-xs text-[#444746] tabular-nums">{{ venue.capacity }} seats</td>
+                        <td class="whitespace-nowrap px-5 py-4">
+                            {% if venue.entry_count > 0 %}
+                                <span class="rounded-full bg-[#E6F4EA] px-2.5 py-0.5 font-mono text-[11px] font-medium text-[#137333] tabular-nums">
+                                    {{ venue.entry_count }} {% if venue.entry_count == 1 %}session{% else %}sessions{% endif %}
+                                </span>
+                            {% else %}
+                                <span class="rounded-full bg-[#F1F3F4] px-2.5 py-0.5 font-mono text-[11px] font-medium text-[#5F6368]">
+                                    0 sessions
+                                </span>
+                            {% endif %}
+                        </td>
+                        <td class="whitespace-nowrap px-5 py-4 text-right space-x-2">
+                            <a href="{% url 'timetable:venue_edit' venue.pk %}"
+                               class="inline-flex items-center gap-1 rounded-full border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-[#1F1F1F] transition-colors hover:bg-[#F1F3F4]">
+                                {% include "timetable/partials/_icon.html" with name="edit" class="w-3.5 h-3.5" %}
+                                <span>Edit</span>
+                            </a>
+                            <a href="{% url 'timetable:venue_delete' venue.pk %}"
+                               class="inline-flex items-center gap-1 rounded-full bg-[#FCE8E6] px-3 py-1.5 text-xs font-medium text-[#C5221F] transition-opacity hover:opacity-85">
+                                {% include "timetable/partials/_icon.html" with name="delete" class="w-3.5 h-3.5" %}
+                                <span>Delete</span>
+                            </a>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="4" class="px-6 py-12 text-center text-sm text-[#5F6368]">No venues registered yet.</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

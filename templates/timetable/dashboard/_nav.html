@@ -1,0 +1,86 @@
+<!-- Editorial Dashboard Header & KPI Cards -->
+<div class="space-y-6">
+    <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+            <p class="text-xs font-medium uppercase tracking-widest text-[#5F6368]">
+                Administrator Control Panel
+            </p>
+            <h1 class="mt-1.5 text-2xl sm:text-3xl font-semibold tracking-tight text-[#1F1F1F]">
+                Timetable Management
+            </h1>
+            <p class="mt-1 text-sm text-[#444746]">
+                Configure departments, courses, lecture venues, and conflict-verified weekly class schedules.
+            </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+            <a href="{% url 'timetable:entry_create' %}"
+               class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-full bg-[#1F1F1F] px-5 py-2.5 text-sm font-medium text-white shadow-sm transition-colors hover:bg-zinc-800">
+                {% include "timetable/partials/_icon.html" with name="add" class="w-4 h-4" %}
+                <span>Schedule Class</span>
+            </a>
+            <a href="{% url 'admin:index' %}"
+               class="w-full sm:w-auto text-center rounded-full border border-zinc-200 bg-white px-4 py-2.5 text-sm font-medium text-[#1F1F1F] transition-colors hover:bg-[#F1F3F4]">
+                Django Admin
+            </a>
+        </div>
+    </div>
+
+    <!-- KPI Cards (grid-cols-2 lg:grid-cols-4) -->
+    <div class="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <a href="{% url 'timetable:dashboard' %}"
+           class="group rounded-2xl border border-zinc-200 bg-white p-5 transition-colors hover:border-zinc-300">
+            <div class="flex items-center justify-between gap-2">
+                <span class="text-[11px] font-medium uppercase tracking-wider text-[#5F6368]">Scheduled Slots</span>
+                <span class="text-[#5F6368] group-hover:text-[#1F1F1F] transition-colors">
+                    {% include "timetable/partials/_icon.html" with name="calendar" class="w-5 h-5" %}
+                </span>
+            </div>
+            <p class="mt-3 font-mono text-2xl sm:text-3xl font-semibold text-[#1F1F1F] tabular-nums">
+                {{ dashboard_counts.entries }}
+            </p>
+            <p class="mt-1 text-xs text-[#5F6368]">Conflict-verified Mon–Fri</p>
+        </a>
+
+        <a href="{% url 'timetable:course_list' %}"
+           class="group rounded-2xl border border-zinc-200 bg-white p-5 transition-colors hover:border-zinc-300">
+            <div class="flex items-center justify-between gap-2">
+                <span class="text-[11px] font-medium uppercase tracking-wider text-[#5F6368]">Courses</span>
+                <span class="text-[#5F6368] group-hover:text-[#1F1F1F] transition-colors">
+                    {% include "timetable/partials/_icon.html" with name="course" class="w-5 h-5" %}
+                </span>
+            </div>
+            <p class="mt-3 font-mono text-2xl sm:text-3xl font-semibold text-[#1F1F1F] tabular-nums">
+                {{ dashboard_counts.courses }}
+            </p>
+            <p class="mt-1 text-xs text-[#5F6368]">100L–500L curriculum</p>
+        </a>
+
+        <a href="{% url 'timetable:venue_list' %}"
+           class="group rounded-2xl border border-zinc-200 bg-white p-5 transition-colors hover:border-zinc-300">
+            <div class="flex items-center justify-between gap-2">
+                <span class="text-[11px] font-medium uppercase tracking-wider text-[#5F6368]">Venues</span>
+                <span class="text-[#5F6368] group-hover:text-[#1F1F1F] transition-colors">
+                    {% include "timetable/partials/_icon.html" with name="venue" class="w-5 h-5" %}
+                </span>
+            </div>
+            <p class="mt-3 font-mono text-2xl sm:text-3xl font-semibold text-[#1F1F1F] tabular-nums">
+                {{ dashboard_counts.venues }}
+            </p>
+            <p class="mt-1 text-xs text-[#5F6368]">Halls, labs &amp; rooms</p>
+        </a>
+
+        <a href="{% url 'timetable:department_list' %}"
+           class="group rounded-2xl border border-zinc-200 bg-white p-5 transition-colors hover:border-zinc-300">
+            <div class="flex items-center justify-between gap-2">
+                <span class="text-[11px] font-medium uppercase tracking-wider text-[#5F6368]">Departments</span>
+                <span class="text-[#5F6368] group-hover:text-[#1F1F1F] transition-colors">
+                    {% include "timetable/partials/_icon.html" with name="department" class="w-5 h-5" %}
+                </span>
+            </div>
+            <p class="mt-3 font-mono text-2xl sm:text-3xl font-semibold text-[#1F1F1F] tabular-nums">
+                {{ dashboard_counts.departments }}
+            </p>
+            <p class="mt-1 text-xs text-[#5F6368]">Active academic units</p>
+        </a>
+    </div>
+</div>

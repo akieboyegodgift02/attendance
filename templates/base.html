@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full antialiased">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Academic Timetable{% endblock %} — University Registry</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Roboto+Mono:wght@400;500;600&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Google Sans"', '"Plus Jakarta Sans"', 'Roboto', 'system-ui', '-apple-system', 'sans-serif'],
+                        mono: ['"Roboto Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+                    },
+                },
+            },
+        };
+    </script>
+    <script src="https://unpkg.com/htmx.org@2.0.4"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.8/dist/cdn.min.js"></script>
+    <style>
+        [x-cloak] { display: none !important; }
+        .htmx-indicator { opacity: 0; transition: opacity 150ms ease-in; }
+        .htmx-request .htmx-indicator,
+        .htmx-request.htmx-indicator { opacity: 1; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body class="min-h-full overflow-x-hidden bg-[#F8F9FA] text-[#1F1F1F] font-sans text-base leading-normal selection:bg-[#1F1F1F] selection:text-white flex flex-col"
+      x-data="{ mobileMenuOpen: false }">
+
+    <!-- Sticky Workspace Top App Bar -->
+    <header class="sticky top-0 z-30 border-b border-zinc-200 bg-white/95 backdrop-blur">
+        <div class="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
+            <!-- Left: Geometric Lockup + Title -->
+            <a href="{% url 'timetable:index' %}" class="flex items-center gap-3 min-w-0 shrink-0">
+                <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#1F1F1F] text-white shadow-sm">
+                    {% include "timetable/partials/_icon.html" with name="calendar" class="w-5 h-5" %}
+                </span>
+                <div class="min-w-0">
+                    <span class="block truncate text-sm sm:text-base font-semibold tracking-tight text-[#1F1F1F]">
+                        University Timetable
+                    </span>
+                    <span class="block truncate text-[10px] font-medium uppercase tracking-widest text-[#5F6368]">
+                        Academic Schedule Registry
+                    </span>
+                </div>
+            </a>
+
+            <!-- Center (lg+): Pill-Segmented Navigation Container -->
+            <nav aria-label="Primary navigation" class="hidden lg:flex items-center rounded-full bg-[#F1F3F4] p-1">
+                <a href="{% url 'timetable:index' %}"
+                   class="rounded-full px-4 py-1.5 text-sm font-medium transition-all {% if request.resolver_match.url_name == 'index' %}bg-white text-[#1F1F1F] shadow-sm{% else %}text-[#444746] hover:text-[#1F1F1F]{% endif %}">
+                    Weekly Grid
+                </a>
+
+                {% if user.is_authenticated and user.is_staff %}
+                    <a href="{% url 'timetable:dashboard' %}"
+                       class="rounded-full px-4 py-1.5 text-sm font-medium transition-all {% if active_section == 'entries' %}bg-white text-[#1F1F1F] shadow-sm{% else %}text-[#444746] hover:text-[#1F1F1F]{% endif %}">
+                        Schedule Admin
+                    </a>
+                    <a href="{% url 'timetable:course_list' %}"
+                       class="rounded-full px-4 py-1.5 text-sm font-medium transition-all {% if active_section == 'courses' %}bg-white text-[#1F1F1F] shadow-sm{% else %}text-[#444746] hover:text-[#1F1F1F]{% endif %}">
+                        Courses
+                    </a>
+                    <a href="{% url 'timetable:venue_list' %}"
+                       class="rounded-full px-4 py-1.5 text-sm font-medium transition-all {% if active_section == 'venues' %}bg-white text-[#1F1F1F] shadow-sm{% else %}text-[#444746] hover:text-[#1F1F1F]{% endif %}">
+                        Venues
+                    </a>
+                    <a href="{% url 'timetable:department_list' %}"
+                       class="rounded-full px-4 py-1.5 text-sm font-medium transition-all {% if active_section == 'departments' %}bg-white text-[#1F1F1F] shadow-sm{% else %}text-[#444746] hover:text-[#1F1F1F]{% endif %}">
+                        Departments
+                    </a>
+                {% endif %}
+            </nav>
+
+            <!-- Right (lg+): Primary Pill CTA Buttons -->
+            <div class="hidden lg:flex items-center gap-2.5 shrink-0">
+                {% if user.is_authenticated and user.is_staff %}
+                    <a href="{% url 'timetable:entry_create' %}"
+                       class="inline-flex items-center gap-1.5 rounded-full bg-[#1F1F1F] px-4 py-2 text-sm font-medium text-white shadow-sm transition-colors hover:bg-zinc-800">
+                        {% include "timetable/partials/_icon.html" with name="add" class="w-4 h-4" %}
+                        <span>Schedule Class</span>
+                    </a>
+                    <form method="post" action="{% url 'timetable:logout' %}" class="inline">
+                        {% csrf_token %}
+                        <button type="submit"
+                                class="rounded-full bg-[#F1F3F4] px-4 py-2 text-sm font-medium text-[#1F1F1F] transition-colors hover:bg-[#E8EAED]">
+                            Sign Out
+                        </button>
+                    </form>
+                {% else %}
+                    <a href="{% url 'timetable:login' %}"
+                       class="inline-flex items-center gap-1.5 rounded-full bg-[#1F1F1F] px-4 py-2 text-sm font-medium text-white shadow-sm transition-colors hover:bg-zinc-800">
+                        {% include "timetable/partials/_icon.html" with name="login" class="w-4 h-4" %}
+                        <span>Admin Sign In</span>
+                    </a>
+                {% endif %}
+            </div>
+
+            <!-- Mobile & Tablet Drawer Toggle (< lg) -->
+            <div class="flex items-center gap-2 lg:hidden">
+                {% if user.is_authenticated and user.is_staff %}
+                    <a href="{% url 'timetable:entry_create' %}"
+                       class="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-[#1F1F1F] px-3.5 py-2 text-xs font-medium text-white shadow-sm">
+                        {% include "timetable/partials/_icon.html" with name="add" class="w-4 h-4" %}
+                        <span>Schedule</span>
+                    </a>
+                {% endif %}
+                <button type="button"
+                        @click="mobileMenuOpen = !mobileMenuOpen"
+                        :aria-expanded="mobileMenuOpen"
+                        aria-label="Toggle navigation drawer"
+                        class="inline-flex items-center justify-center rounded-full border border-zinc-200 bg-white p-2 text-[#1F1F1F] transition-colors hover:bg-[#F1F3F4]">
+                    <span x-show="!mobileMenuOpen">
+                        {% include "timetable/partials/_icon.html" with name="menu" class="w-5 h-5" %}
+                    </span>
+                    <span x-show="mobileMenuOpen" x-cloak>
+                        {% include "timetable/partials/_icon.html" with name="close" class="w-5 h-5" %}
+                    </span>
+                </button>
+            </div>
+        </div>
+
+        <!-- < lg Horizontally Scrollable Quick-Nav Pill Strip -->
+        <div class="border-t border-zinc-100 bg-[#F8F9FA]/80 lg:hidden">
+            <div class="mx-auto flex max-w-7xl items-center gap-2 overflow-x-auto no-scrollbar px-4 py-2 sm:px-6">
+                <a href="{% url 'timetable:index' %}"
+                   class="shrink-0 rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors {% if request.resolver_match.url_name == 'index' %}bg-[#1F1F1F] text-white shadow-sm{% else %}bg-[#F1F3F4] text-[#444746] hover:bg-[#E8EAED]{% endif %}">
+                    Weekly Grid
+                </a>
+                {% if user.is_authenticated and user.is_staff %}
+                    <a href="{% url 'timetable:dashboard' %}"
+                       class="shrink-0 rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors {% if active_section == 'entries' %}bg-[#1F1F1F] text-white shadow-sm{% else %}bg-[#F1F3F4] text-[#444746] hover:bg-[#E8EAED]{% endif %}">
+                        Schedule Admin
+                    </a>
+                    <a href="{% url 'timetable:course_list' %}"
+                       class="shrink-0 rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors {% if active_section == 'courses' %}bg-[#1F1F1F] text-white shadow-sm{% else %}bg-[#F1F3F4] text-[#444746] hover:bg-[#E8EAED]{% endif %}">
+                        Courses
+                    </a>
+                    <a href="{% url 'timetable:venue_list' %}"
+                       class="shrink-0 rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors {% if active_section == 'venues' %}bg-[#1F1F1F] text-white shadow-sm{% else %}bg-[#F1F3F4] text-[#444746] hover:bg-[#E8EAED]{% endif %}">
+                        Venues
+                    </a>
+                    <a href="{% url 'timetable:department_list' %}"
+                       class="shrink-0 rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors {% if active_section == 'departments' %}bg-[#1F1F1F] text-white shadow-sm{% else %}bg-[#F1F3F4] text-[#444746] hover:bg-[#E8EAED]{% endif %}">
+                        Departments
+                    </a>
+                {% else %}
+                    <a href="{% url 'timetable:login' %}"
+                       class="shrink-0 rounded-full bg-[#F1F3F4] px-3.5 py-1.5 text-xs font-medium text-[#444746] hover:bg-[#E8EAED]">
+                        Admin Sign In
+                    </a>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- < lg Slide-Down Navigation Drawer -->
+        <div x-show="mobileMenuOpen"
+             x-cloak
+             x-transition
+             class="border-t border-zinc-200 bg-white px-4 py-4 space-y-2.5 lg:hidden sm:px-6">
+            {% if user.is_authenticated and user.is_staff %}
+                <a href="{% url 'timetable:entry_create' %}"
+                   class="flex w-full items-center justify-center gap-2 rounded-full bg-[#1F1F1F] px-4 py-2.5 text-sm font-medium text-white shadow-sm">
+                    {% include "timetable/partials/_icon.html" with name="add" class="w-4 h-4" %}
+                    <span>Schedule New Class</span>
+                </a>
+                <a href="{% url 'admin:index' %}"
+                   class="block w-full text-center rounded-full border border-zinc-200 bg-white px-4 py-2.5 text-sm font-medium text-[#1F1F1F] hover:bg-[#F1F3F4]">
+                    Django Admin
+                </a>
+                <form method="post" action="{% url 'timetable:logout' %}">
+                    {% csrf_token %}
+                    <button type="submit"
+                            class="w-full rounded-full bg-[#F1F3F4] px-4 py-2.5 text-sm font-medium text-[#444746] hover:bg-[#E8EAED]">
+                        Sign Out
+                    </button>
+                </form>
+            {% else %}
+                <a href="{% url 'timetable:login' %}"
+                   class="flex w-full items-center justify-center gap-2 rounded-full bg-[#1F1F1F] px-4 py-2.5 text-sm font-medium text-white shadow-sm">
+                    {% include "timetable/partials/_icon.html" with name="login" class="w-4 h-4" %}
+                    <span>Admin Sign In</span>
+                </a>
+            {% endif %}
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1">
+        {% if messages %}
+            <div class="mx-auto max-w-7xl px-4 pt-5 sm:px-6 lg:px-8 space-y-2.5">
+                {% for message in messages %}
+                    <div x-data="{ open: true }"
+                         x-show="open"
+                         x-transition
+                         role="status"
+                         class="flex items-center justify-between gap-3 rounded-2xl sm:rounded-full bg-[#1F1F1F] px-5 py-3 text-sm text-white shadow-md">
+                        <div class="flex items-center gap-3 min-w-0">
+                            {% if message.tags == 'error' %}
+                                <span class="text-[#FCE8E6]">
+                                    {% include "timetable/partials/_icon.html" with name="error" class="w-5 h-5" %}
+                                </span>
+                            {% else %}
+                                <span class="text-[#E6F4EA]">
+                                    {% include "timetable/partials/_icon.html" with name="check" class="w-5 h-5" %}
+                                </span>
+                            {% endif %}
+                            <span class="truncate sm:whitespace-normal">{{ message }}</span>
+                        </div>
+                        <button type="button"
+                                @click="open = false"
+                                aria-label="Dismiss notification"
+                                class="shrink-0 rounded-full p-1 text-zinc-400 transition-colors hover:bg-white/10 hover:text-white">
+                            {% include "timetable/partials/_icon.html" with name="close" class="w-4 h-4" %}
+                        </button>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Editorial Footer -->
+    <footer class="mt-16 border-t border-zinc-200 bg-white">
+        <div class="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-6 text-xs text-[#5F6368] sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
+            <span>University Class Timetable &middot; Monday–Friday Schedule</span>
+            <span class="font-mono tabular-nums">24-hour conflict-verified venue allocation</span>
+        </div>
+    </footer>
+
+</body>
+</html>

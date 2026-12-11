@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+
+{% block title %}Weekly Class Timetable{% endblock %}
+
+{% block content %}
+<div class="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-10 lg:px-8 space-y-6 sm:space-y-8"
+     x-data="{ viewMode: 'grid', activeMobileDay: 'all' }">
+
+    <!-- Editorial Page Header -->
+    <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+            <p class="text-xs font-medium uppercase tracking-widest text-[#5F6368]">
+                Monday — Friday Schedule
+            </p>
+            <h1 class="mt-1.5 text-2xl sm:text-3xl font-semibold tracking-tight text-[#1F1F1F]">
+                Weekly Class Timetable
+            </h1>
+            <p class="mt-1.5 max-w-2xl text-sm text-[#444746]">
+                Filter scheduled classes instantaneously by department and academic level. All venue allocations are conflict-verified.
+            </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+            {% if user.is_authenticated and user.is_staff %}
+                <a href="{% url 'timetable:dashboard' %}"
+                   class="w-full sm:w-auto text-center inline-flex items-center justify-center gap-2 rounded-full border border-zinc-200 bg-white px-4 py-2 text-sm font-medium text-[#1F1F1F] transition-colors hover:bg-[#F1F3F4]">
+                    <span>Manage Timetable</span>
+                </a>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Elevated Filter Card -->
+    <form method="get"
+          action="{% url 'timetable:index' %}"
+          hx-get="{% url 'timetable:index' %}"
+          hx-target="#timetable-results"
+          hx-swap="outerHTML"
+          hx-push-url="true"
+          hx-indicator="#filter-spinner"
+          hx-trigger="change from:select, input delay:250ms from:input[name='q'], submit"
+          class="rounded-2xl border border-zinc-200 bg-white p-5 sm:p-6">
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-12 lg:items-end">
+            <div class="sm:col-span-2 lg:col-span-4">
+                <label for="filter-department"
+                       class="mb-1.5 block text-xs font-medium uppercase tracking-wider text-[#5F6368]">
+                    Department
+                </label>
+                <select id="filter-department"
+                        name="department"
+                        class="w-full rounded-xl border border-zinc-300 bg-white px-3.5 py-2.5 text-sm text-[#1F1F1F] focus:border-[#1F1F1F] focus:outline-none focus:shadow-[0_0_0_3px_rgba(31,31,31,0.08)] transition-all">
+                    <option value="">All Departments</option>
+                    {% for dept in departments %}
+                        <option value="{{ dept.code }}"
+                                {% if selected_department|upper == dept.code %}selected{% endif %}>
+                            {{ dept.code }} — {{ dept.name }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="lg:col-span-3">
+                <label for="filter-level"
+                       class="mb-1.5 block text-xs font-medium uppercase tracking-wider text-[#5F6368]">
+                    Academic Level
+                </label>
+                <select id="filter-level"
+                        name="level"
+                        class="w-full rounded-xl border border-zinc-300 bg-white px-3.5 py-2.5 text-sm text-[#1F1F1F] focus:border-[#1F1F1F] focus:outline-none focus:shadow-[0_0_0_3px_rgba(31,31,31,0.08)] transition-all">
+                    <option value="">All Levels</option>
+                    {% for level_val, level_label in levels %}
+                        <option value="{{ level_val }}"
+                                {% if selected_level == level_val|stringformat:"s" %}selected{% endif %}>
+                            {{ level_label }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="lg:col-span-3">
+                <label for="filter-search"
+                       class="mb-1.5 block text-xs font-medium uppercase tracking-wider text-[#5F6368]">
+                    Course or Venue
+                </label>
+                <input id="filter-search"
+                       type="search"
+                       name="q"
+                       value="{{ search_query }}"
+                       placeholder="e.g. CSC 301 or LT1"
+                       class="w-full rounded-xl border border-zinc-300 bg-white px-3.5 py-2.5 text-sm text-[#1F1F1F] placeholder:text-[#5F6368] focus:border-[#1F1F1F] focus:outline-none focus:shadow-[0_0_0_3px_rgba(31,31,31,0.08)] transition-all">
+            </div>
+
+            <div class="flex items-center gap-2 sm:col-span-2 lg:col-span-2">
+                <button type="submit"
+                        class="flex-1 rounded-full bg-[#1F1F1F] px-4 py-2.5 text-sm font-medium text-white shadow-sm transition-colors hover:bg-zinc-800">
+                    Apply
+                </button>
+                <a href="{% url 'timetable:index' %}"
+                   class="flex-1 sm:flex-none text-center rounded-full bg-[#F1F3F4] px-4 py-2.5 text-sm font-medium text-[#1F1F1F] transition-colors hover:bg-[#E8EAED]">
+                    Reset
+                </a>
+            </div>
+        </div>
+    </form>
+
+    <!-- Schedule Results -->
+    {% include "timetable/partials/schedule_grid.html" %}
+</div>
+{% endblock %}

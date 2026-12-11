@@ -1,0 +1,2 @@
+{% url 'timetable:department_list' as list_url %}
+{% include "timetable/dashboard/_generic_form.html" with form_kicker="Academic Department" cancel_url=list_url %}

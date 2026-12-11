@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Sign In{% endblock %}
+
+{% block content %}
+<section class="mx-auto max-w-md px-4 py-10 sm:py-16 sm:px-6">
+    <div class="rounded-2xl border border-zinc-200 bg-white p-6 sm:p-8 shadow-sm">
+        <div>
+            <p class="text-xs font-medium uppercase tracking-widest text-[#5F6368]">
+                Administrator Access
+            </p>
+            <h1 class="mt-2 text-2xl sm:text-3xl font-semibold tracking-tight text-[#1F1F1F]">
+                Sign in to Registry
+            </h1>
+            <p class="mt-1.5 text-sm text-[#444746]">
+                Manage academic departments, courses, lecture venues, and weekly class schedules.
+            </p>
+        </div>
+
+        <form method="post" class="mt-8 space-y-5" novalidate>
+            {% csrf_token %}
+
+            {% if form.non_field_errors %}
+                <div class="flex items-start gap-2.5 rounded-2xl bg-[#FCE8E6] px-4 py-3 text-sm text-[#C5221F]" role="alert">
+                    {% include "timetable/partials/_icon.html" with name="error" class="w-5 h-5 mt-0.5" %}
+                    <div>
+                        {% for error in form.non_field_errors %}
+                            <p>{{ error }}</p>
+                        {% endfor %}
+                    </div>
+                </div>
+            {% endif %}
+
+            <div>
+                <label for="{{ form.username.id_for_label }}"
+                       class="mb-2 block text-xs font-medium uppercase tracking-wider text-[#5F6368]">
+                    Username
+                </label>
+                {{ form.username }}
+                {% if form.username.errors %}
+                    <p class="mt-1.5 text-xs text-[#C5221F]">{{ form.username.errors.0 }}</p>
+                {% endif %}
+            </div>
+
+            <div>
+                <label for="{{ form.password.id_for_label }}"
+                       class="mb-2 block text-xs font-medium uppercase tracking-wider text-[#5F6368]">
+                    Password
+                </label>
+                {{ form.password }}
+                {% if form.password.errors %}
+                    <p class="mt-1.5 text-xs text-[#C5221F]">{{ form.password.errors.0 }}</p>
+                {% endif %}
+            </div>
+
+            {% if next %}
+                <input type="hidden" name="next" value="{{ next }}">
+            {% endif %}
+
+            <button type="submit"
+                    class="w-full rounded-full bg-[#1F1F1F] px-5 py-2.5 text-sm font-medium text-white shadow-sm transition-colors hover:bg-zinc-800">
+                Sign In
+            </button>
+        </form>
+    </div>
+</section>
+{% endblock %}

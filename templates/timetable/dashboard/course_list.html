@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+
+{% block title %}Courses{% endblock %}
+
+{% block content %}
+<div class="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-10 lg:px-8 space-y-6 sm:space-y-8">
+    {% include "timetable/dashboard/_nav.html" %}
+
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+            <p class="text-xs font-medium uppercase tracking-widest text-[#5F6368]">Curriculum Catalog</p>
+            <p class="mt-1 text-sm text-[#444746]">
+                <span class="font-mono font-semibold text-[#1F1F1F] tabular-nums">{{ courses|length }}</span> registered courses
+            </p>
+        </div>
+        <a href="{% url 'timetable:course_create' %}"
+           class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-full bg-[#1F1F1F] px-5 py-2.5 text-sm font-medium text-white shadow-sm transition-colors hover:bg-zinc-800">
+            {% include "timetable/partials/_icon.html" with name="add" class="w-4 h-4" %}
+            <span>Add Course</span>
+        </a>
+    </div>
+
+    <!-- Mobile Card View (< md) -->
+    <div class="space-y-3 md:hidden">
+        {% for course in courses %}
+            <article class="rounded-2xl border border-zinc-200 bg-white p-5">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="font-mono text-xs font-semibold text-[#1F1F1F] tabular-nums">{{ course.code }}</span>
+                    {% if course.entry_count > 0 %}
+                        <span class="rounded-full bg-[#E6F4EA] px-2.5 py-0.5 font-mono text-[11px] font-medium text-[#137333] tabular-nums">
+                            {{ course.entry_count }} scheduled
+                        </span>
+                    {% else %}
+                        <span class="rounded-full bg-[#F1F3F4] px-2.5 py-0.5 font-mono text-[11px] font-medium text-[#5F6368] tabular-nums">
+                            Unscheduled
+                        </span>
+                    {% endif %}
+                </div>
+                <h3 class="mt-2 text-base font-semibold text-[#1F1F1F]">{{ course.title }}</h3>
+                <p class="mt-1.5 text-xs text-[#444746]">
+                    {{ course.department.code }} — {{ course.department.name }} &middot;
+                    <span class="font-mono">{{ course.get_level_display }}</span>
+                </p>
+                <div class="mt-4 flex items-center gap-2 border-t border-zinc-100 pt-3">
+                    <a href="{% url 'timetable:course_edit' course.pk %}"
+                       class="flex-1 inline-flex items-center justify-center gap-1.5 rounded-full border border-zinc-200 bg-white px-3 py-2 text-xs font-medium text-[#1F1F1F] hover:bg-[#F1F3F4]">
+                        {% include "timetable/partials/_icon.html" with name="edit" class="w-3.5 h-3.5" %}
+                        <span>Edit</span>
+                    </a>
+                    <a href="{% url 'timetable:course_delete' course.pk %}"
+                       class="flex-1 inline-flex items-center justify-center gap-1.5 rounded-full bg-[#FCE8E6] px-3 py-2 text-xs font-medium text-[#C5221F]">
+                        {% include "timetable/partials/_icon.html" with name="delete" class="w-3.5 h-3.5" %}
+                        <span>Delete</span>
+                    </a>
+                </div>
+            </article>
+        {% empty %}
+            <div class="rounded-2xl border border-zinc-200 bg-white p-8 text-center text-sm text-[#5F6368]">
+                No courses created yet.
+            </div>
+        {% endfor %}
+    </div>
+
+    <!-- Tablet & Desktop Clean Data Table (md+) -->
+    <div class="hidden md:block overflow-x-auto rounded-2xl border border-zinc-200 bg-white">
+        <table class="w-full border-collapse text-left text-sm">
+            <thead>
+                <tr class="border-b border-zinc-200 bg-[#F8F9FA]">
+                    <th class="px-5 py-3.5 text-[11px] font-medium uppercase tracking-wider text-[#5F6368]">Code</th>
+                    <th class="px-5 py-3.5 text-[11px] font-medium uppercase tracking-wider text-[#5F6368]">Title</th>
+                    <th class="px-5 py-3.5 text-[11px] font-medium uppercase tracking-wider text-[#5F6368]">Department</th>
+                    <th class="px-5 py-3.5 text-[11px] font-medium uppercase tracking-wider text-[#5F6368]">Level</th>
+                    <th class="px-5 py-3.5 text-[11px] font-medium uppercase tracking-wider text-[#5F6368]">Status</th>
+                    <th class="px-5 py-3.5 text-right text-[11px] font-medium uppercase tracking-wider text-[#5F6368]">Actions</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-zinc-100">
+                {% for course in courses %}
+                    <tr class="transition-colors hover:bg-[#F8F9FA]">
+                        <td class="whitespace-nowrap px-5 py-4 font-mono text-xs font-semibold text-[#1F1F1F] tabular-nums">{{ course.code }}</td>
+                        <td class="px-5 py-4 font-medium text-[#1F1F1F]">{{ course.title }}</td>
+                        <td class="whitespace-nowrap px-5 py-4 text-[#444746]">{{ course.department.code }} — {{ course.department.name }}</td>
+                        <td class="whitespace-nowrap px-5 py-4">
+                            <span class="rounded-full bg-[#F1F3F4] px-2.5 py-0.5 font-mono text-[11px] font-medium text-[#5F6368] tabular-nums">
+                                {{ course.get_level_display }}
+                            </span>
+                        </td>
+                        <td class="whitespace-nowrap px-5 py-4">
+                            {% if course.entry_count > 0 %}
+                                <span class="rounded-full bg-[#E6F4EA] px-2.5 py-0.5 font-mono text-[11px] font-medium text-[#137333] tabular-nums">
+                                    {{ course.entry_count }} {% if course.entry_count == 1 %}slot{% else %}slots{% endif %}
+                                </span>
+                            {% else %}
+                                <span class="rounded-full bg-[#F1F3F4] px-2.5 py-0.5 font-mono text-[11px] font-medium text-[#5F6368]">
+                                    Unscheduled
+                                </span>
+                            {% endif %}
+                        </td>
+                        <td class="whitespace-nowrap px-5 py-4 text-right space-x-2">
+                            <a href="{% url 'timetable:course_edit' course.pk %}"
+                               class="inline-flex items-center gap-1 rounded-full border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-[#1F1F1F] transition-colors hover:bg-[#F1F3F4]">
+                                {% include "timetable/partials/_icon.html" with name="edit" class="w-3.5 h-3.5" %}
+                                <span>Edit</span>
+                            </a>
+                            <a href="{% url 'timetable:course_delete' course.pk %}"
+                               class="inline-flex items-center gap-1 rounded-full bg-[#FCE8E6] px-3 py-1.5 text-xs font-medium text-[#C5221F] transition-opacity hover:opacity-85">
+                                {% include "timetable/partials/_icon.html" with name="delete" class="w-3.5 h-3.5" %}
+                                <span>Delete</span>
+                            </a>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="6" class="px-6 py-12 text-center text-sm text-[#5F6368]">No courses created yet.</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

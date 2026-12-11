@@ -1,0 +1,225 @@
+<!-- Partial rendered on full load and via HTMX instant filtering -->
+<div id="timetable-results" class="space-y-6">
+    <!-- Summary Chips & Pill-Segmented View Mode Switcher -->
+    <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+            <span class="inline-flex items-center gap-1.5 rounded-full bg-[#E6F4EA] px-3 py-1 font-mono font-medium text-[#137333] tabular-nums">
+                {{ total_entries }} {% if total_entries == 1 %}Session{% else %}Sessions{% endif %}
+            </span>
+            <span class="rounded-full bg-[#F1F3F4] px-3 py-1 font-mono font-medium text-[#444746] tabular-nums">
+                {{ unique_courses_count }} Courses
+            </span>
+            <span class="rounded-full bg-[#F1F3F4] px-3 py-1 font-mono font-medium text-[#444746] tabular-nums">
+                {{ unique_venues_count }} Venues
+            </span>
+
+            {% if selected_department_obj %}
+                <span class="rounded-full bg-[#E8F0FE] px-3 py-1 font-mono font-medium text-[#1967D2]">
+                    Dept: {{ selected_department_obj.code }}
+                </span>
+            {% endif %}
+            {% if selected_level %}
+                <span class="rounded-full bg-[#E8F0FE] px-3 py-1 font-mono font-medium text-[#1967D2]">
+                    Level: {{ selected_level }}L
+                </span>
+            {% endif %}
+            {% if search_query %}
+                <span class="rounded-full bg-[#E8F0FE] px-3 py-1 font-mono font-medium text-[#1967D2]">
+                    “{{ search_query }}”
+                </span>
+            {% endif %}
+        </div>
+
+        <div class="flex items-center justify-between sm:justify-end gap-3">
+            <span id="filter-spinner" class="htmx-indicator font-mono text-xs text-[#5F6368]">
+                Updating…
+            </span>
+            <div class="inline-flex rounded-full bg-[#F1F3F4] p-1">
+                <button type="button"
+                        @click="viewMode = 'grid'"
+                        :class="viewMode === 'grid' ? 'bg-white text-[#1F1F1F] shadow-sm' : 'text-[#444746] hover:text-[#1F1F1F]'"
+                        class="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium transition-all">
+                    {% include "timetable/partials/_icon.html" with name="grid" class="w-4 h-4" %}
+                    <span>Weekly Grid</span>
+                </button>
+                <button type="button"
+                        @click="viewMode = 'table'"
+                        :class="viewMode === 'table' ? 'bg-white text-[#1F1F1F] shadow-sm' : 'text-[#444746] hover:text-[#1F1F1F]'"
+                        class="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium transition-all">
+                    {% include "timetable/partials/_icon.html" with name="table" class="w-4 h-4" %}
+                    <span>Table View</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    {% if total_entries == 0 %}
+        <div class="rounded-2xl border border-zinc-200 bg-white p-8 sm:p-12 text-center">
+            <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#F1F3F4] text-[#5F6368]">
+                {% include "timetable/partials/_icon.html" with name="calendar" class="w-6 h-6" %}
+            </div>
+            <h3 class="mt-4 text-lg font-semibold tracking-tight text-[#1F1F1F]">
+                No classes match these filters
+            </h3>
+            <p class="mt-1.5 text-sm text-[#444746]">
+                Adjust your department, academic level, or search query to inspect scheduled classes.
+            </p>
+            {% if has_active_filters %}
+                <div class="mt-6">
+                    <a href="{% url 'timetable:index' %}"
+                       class="inline-flex items-center justify-center rounded-full bg-[#1F1F1F] px-5 py-2.5 text-sm font-medium text-white shadow-sm transition-colors hover:bg-zinc-800">
+                        Reset Filters
+                    </a>
+                </div>
+            {% endif %}
+        </div>
+    {% else %}
+        <!-- Mobile Quick Day Filter Pills (< md when Grid View active) -->
+        <div x-show="viewMode === 'grid'" class="flex md:hidden items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+            <button type="button"
+                    @click="activeMobileDay = 'all'"
+                    :class="activeMobileDay === 'all' ? 'bg-[#1F1F1F] text-white shadow-sm' : 'bg-[#F1F3F4] text-[#444746] hover:bg-[#E8EAED]'"
+                    class="shrink-0 rounded-full px-4 py-2 text-xs font-medium transition-all">
+                All Days
+            </button>
+            {% for day_group in days_schedule %}
+                <button type="button"
+                        @click="activeMobileDay = '{{ day_group.value }}'"
+                        :class="activeMobileDay === '{{ day_group.value }}' ? 'bg-[#1F1F1F] text-white shadow-sm' : 'bg-[#F1F3F4] text-[#444746] hover:bg-[#E8EAED]'"
+                        class="shrink-0 rounded-full px-4 py-2 text-xs font-medium transition-all">
+                    {{ day_group.day|slice:":3" }}
+                    <span class="ml-1 font-mono tabular-nums opacity-75">{{ day_group.entries|length }}</span>
+                </button>
+            {% endfor %}
+        </div>
+
+        <!-- Responsive Weekly Schedule Grid -->
+        <div x-show="viewMode === 'grid'" class="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 xl:gap-4">
+            {% for day_group in days_schedule %}
+                <section x-show="activeMobileDay === 'all' || activeMobileDay === '{{ day_group.value }}'"
+                         class="flex flex-col gap-3 min-w-0 md:!flex">
+                    <!-- Day Column Header -->
+                    <div class="flex items-center justify-between rounded-xl bg-[#F1F3F4] px-4 py-2.5">
+                        <h2 class="text-xs font-semibold uppercase tracking-widest text-[#1F1F1F]">
+                            {{ day_group.day }}
+                        </h2>
+                        <span class="rounded-full bg-white px-2 py-0.5 font-mono text-[11px] font-medium text-[#5F6368] tabular-nums">
+                            {{ day_group.entries|length }}
+                        </span>
+                    </div>
+
+                    <!-- Day Session Cards -->
+                    <div class="flex flex-col gap-3">
+                        {% for entry in day_group.entries %}
+                            <article class="rounded-2xl border border-zinc-200 bg-white p-5 transition-colors hover:border-zinc-300 hover:bg-[#F8F9FA]/40">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="font-mono text-xs font-semibold text-[#1F1F1F] tabular-nums">
+                                        {{ entry.course.code }}
+                                    </span>
+                                    <span class="rounded-full bg-[#F1F3F4] px-2.5 py-0.5 font-mono text-[11px] font-medium text-[#5F6368] tabular-nums">
+                                        {{ entry.course.get_level_display }}
+                                    </span>
+                                </div>
+
+                                <h3 class="mt-2 text-sm font-semibold leading-snug text-[#1F1F1F]">
+                                    {{ entry.course.title }}
+                                </h3>
+
+                                <div class="mt-4 space-y-2 border-t border-zinc-100 pt-3 text-xs text-[#444746]">
+                                    <div class="flex items-center gap-2 font-mono text-[#1F1F1F] tabular-nums">
+                                        <span class="text-[#5F6368]">
+                                            {% include "timetable/partials/_icon.html" with name="clock" class="w-4 h-4" %}
+                                        </span>
+                                        <span>{{ entry.start_time|time:"H:i" }} – {{ entry.end_time|time:"H:i" }}</span>
+                                    </div>
+                                    <div class="flex items-center gap-2">
+                                        <span class="text-[#5F6368]">
+                                            {% include "timetable/partials/_icon.html" with name="venue" class="w-4 h-4" %}
+                                        </span>
+                                        <span class="font-medium text-[#1F1F1F]">{{ entry.venue.name }}</span>
+                                    </div>
+                                    <div class="flex items-center gap-2 text-[#5F6368]">
+                                        {% include "timetable/partials/_icon.html" with name="calendar" class="w-4 h-4" %}
+                                        <span>{{ entry.day_of_week }}</span>
+                                    </div>
+                                </div>
+                            </article>
+                        {% empty %}
+                            <div class="rounded-2xl border border-dashed border-zinc-200 bg-white/60 p-6 text-center">
+                                <span class="inline-block rounded-full bg-[#F1F3F4] px-3 py-1 text-xs font-medium text-[#5F6368]">
+                                    No classes
+                                </span>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </section>
+            {% endfor %}
+        </div>
+
+        <!-- Tabular Weekly Schedule View -->
+        <div x-show="viewMode === 'table'" x-cloak>
+            <!-- Mobile Card View (< md) -->
+            <div class="space-y-3 md:hidden">
+                {% for entry in entries %}
+                    <article class="rounded-2xl border border-zinc-200 bg-white p-5">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="font-mono text-xs font-semibold text-[#1F1F1F] tabular-nums">{{ entry.course.code }}</span>
+                            <span class="rounded-full bg-[#F1F3F4] px-2.5 py-0.5 font-mono text-[11px] font-medium text-[#5F6368] tabular-nums">
+                                {{ entry.course.department.code }} &middot; {{ entry.course.get_level_display }}
+                            </span>
+                        </div>
+                        <h3 class="mt-2 text-base font-semibold text-[#1F1F1F]">
+                            {{ entry.course.title }}
+                        </h3>
+                        <div class="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-zinc-100 pt-3 text-xs text-[#444746]">
+                            <span>{{ entry.day_of_week }} &middot; <span class="font-mono font-medium text-[#1F1F1F] tabular-nums">{{ entry.start_time|time:"H:i" }}–{{ entry.end_time|time:"H:i" }}</span></span>
+                            <span class="font-medium text-[#1F1F1F]">{{ entry.venue.name }}</span>
+                        </div>
+                    </article>
+                {% endfor %}
+            </div>
+
+            <!-- Tablet & Desktop Clean Data Table (md+) -->
+            <div class="hidden md:block overflow-x-auto rounded-2xl border border-zinc-200 bg-white">
+                <table class="w-full border-collapse text-left text-sm">
+                    <thead>
+                        <tr class="bg-[#F8F9FA] border-b border-zinc-200">
+                            <th class="px-5 py-3.5 text-[11px] font-medium uppercase tracking-wider text-[#5F6368]">Day</th>
+                            <th class="px-5 py-3.5 text-[11px] font-medium uppercase tracking-wider text-[#5F6368]">Time</th>
+                            <th class="px-5 py-3.5 text-[11px] font-medium uppercase tracking-wider text-[#5F6368]">Course Code</th>
+                            <th class="px-5 py-3.5 text-[11px] font-medium uppercase tracking-wider text-[#5F6368]">Course Title</th>
+                            <th class="px-5 py-3.5 text-[11px] font-medium uppercase tracking-wider text-[#5F6368]">Dept / Level</th>
+                            <th class="px-5 py-3.5 text-[11px] font-medium uppercase tracking-wider text-[#5F6368]">Lecture Venue</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-zinc-100">
+                        {% for entry in entries %}
+                            <tr class="transition-colors hover:bg-[#F8F9FA]">
+                                <td class="whitespace-nowrap px-5 py-4 font-medium text-[#1F1F1F]">
+                                    {{ entry.day_of_week }}
+                                </td>
+                                <td class="whitespace-nowrap px-5 py-4 font-mono text-xs font-medium text-[#1F1F1F] tabular-nums">
+                                    {{ entry.start_time|time:"H:i" }} – {{ entry.end_time|time:"H:i" }}
+                                </td>
+                                <td class="whitespace-nowrap px-5 py-4 font-mono text-xs font-semibold text-[#1F1F1F] tabular-nums">
+                                    {{ entry.course.code }}
+                                </td>
+                                <td class="px-5 py-4 text-[#1F1F1F]">
+                                    {{ entry.course.title }}
+                                </td>
+                                <td class="whitespace-nowrap px-5 py-4">
+                                    <span class="rounded-full bg-[#F1F3F4] px-2.5 py-0.5 font-mono text-[11px] font-medium text-[#5F6368] tabular-nums">
+                                        {{ entry.course.department.code }} &middot; {{ entry.course.get_level_display }}
+                                    </span>
+                                </td>
+                                <td class="whitespace-nowrap px-5 py-4 font-medium text-[#1F1F1F]">
+                                    {{ entry.venue.name }}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    {% endif %}
+</div>

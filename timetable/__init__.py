@@ -1,0 +1,1 @@
+"""University Class Timetable application."""

@@ -1,0 +1,22 @@
+{% if form.non_field_errors or form.errors %}
+    <div class="flex items-start gap-3 rounded-2xl bg-[#FCE8E6] p-4 text-sm text-[#C5221F]" role="alert">
+        {% include "timetable/partials/_icon.html" with name="error" class="w-5 h-5 mt-0.5" %}
+        <div class="min-w-0">
+            <p class="font-semibold">Unable to save record. Please resolve the following issue(s):</p>
+            {% if form.non_field_errors %}
+                <ul class="mt-1.5 list-disc space-y-1 pl-5 text-sm">
+                    {% for error in form.non_field_errors %}
+                        <li>{{ error }}</li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+            {% for field in form %}
+                {% if field.errors %}
+                    <p class="mt-1.5 text-xs">
+                        <span class="font-semibold">{{ field.label }}:</span> {{ field.errors|join:", " }}
+                    </p>
+                {% endif %}
+            {% endfor %}
+        </div>
+    </div>
+{% endif %}
